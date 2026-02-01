@@ -1,0 +1,319 @@
+/* ============================================================
+   CSS VARIABLES – edit here to re-theme
+   ============================================================ */
+:root {
+    --green-dark:   #2e6b3e;
+    --green-mid:    #3a8a4e;
+    --green-light:  #5cb85c;
+    --green-accent: #7ed956;
+    --brown-dark:   #4a2c0a;
+    --brown-mid:    #6b4226;
+    --brown-light:  #c8a96e;
+    --brown-sand:   #e8d5a3;
+    --cream:        #fdf6e3;
+    --correct:      #27ae60;
+    --wrong:        #e74c3c;
+    --gold:         #f1c40f;
+    --shadow:       0 4px 24px rgba(0,0,0,.18);
+    --radius:       14px;
+    --font-title:   'Georgia', serif;
+    --font-body:    'Segoe UI', 'Helvetica Neue', sans-serif;
+
+    /* ── LANE POSITIONS (derived from scanning track.png at 1344×621) ──
+       Lane 1 sand band: rows 115–215  → bottom edge at 34.6 %
+       Lane 2 sand band: rows 261–362  → bottom edge at 58.3 %
+       Lane 3 sand band: rows 407–509  → bottom edge at 82.0 %
+       Horses are rendered at height 13.5 % of the wrapper.
+       top = lane_bottom% − horse_height%  places hooves on lane floor. */
+    --horse-h:      13.5%;   /* horse rendered height as % of wrapper */
+    --lane1-top:    21.0%;   /* 34.6% − 13.5% */
+    --lane2-top:    44.8%;   /* 58.3% − 13.5% */
+    --lane3-top:    68.5%;   /* 82.0% − 13.5% */
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+    font-family: var(--font-body);
+    background: linear-gradient(170deg, #2a5e38 0%, #1e4d2b 50%, #1a3a24 100%);
+    min-height: 100vh;
+    color: #fff;
+    overflow-x: hidden;
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.game-header {
+    text-align: center;
+    padding: 22px 16px 18px;
+    background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, transparent 100%);
+    border-bottom: 3px solid var(--brown-light);
+    position: relative;
+}
+.game-header::after {
+    content: '';
+    position: absolute;
+    bottom: -6px; left: 0; right: 0;
+    height: 3px;
+    background: var(--gold);
+    opacity: .6;
+}
+.game-title {
+    font-family: var(--font-title);
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    color: var(--brown-sand);
+    text-shadow: 0 2px 8px rgba(0,0,0,.5);
+    letter-spacing: 2px;
+}
+.game-subtitle {
+    font-size: .88rem;
+    color: var(--green-accent);
+    margin-top: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* ============================================================
+   TRACK SECTION – outer centering wrapper
+   ============================================================ */
+.track-section {
+    position: relative;
+    width: 100%;
+    max-width: 1100px;
+    margin: 22px auto;
+    padding: 0 12px;
+}
+
+/* ============================================================
+   TRACK WRAPPER – the positioning context for horses
+   Uses aspect-ratio so it scales exactly with track.png (1344:621)
+   ============================================================ */
+.track-wrapper {
+    position: relative;
+    width: 100%;
+    /* 621/1344 ≈ 0.4621  — matches the native aspect of track.png */
+    aspect-ratio: 1344 / 621;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+/* Track image – fills wrapper completely, no crop */
+.track-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;   /* scale proportionally, no stretch/crop */
+    display: block;
+    z-index: 0;
+}
+
+/* ============================================================
+   HORSES
+   ============================================================ */
+.horse {
+    position: absolute;
+    z-index: 2;
+    height: var(--horse-h);
+    width: auto;
+    /* starting left set by JS on init (0 px) */
+    left: 0;
+    /* smooth glide */
+    transition: left 0.55s cubic-bezier(.34,1.56,.64,1);
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,.4));
+}
+/* Vertical lane placement (hooves on lane floor) */
+#horse1 { top: var(--lane1-top); }
+#horse2 { top: var(--lane2-top); }
+#horse3 { top: var(--lane3-top); }
+
+/* Bounce keyframe – JS adds/removes .bounce */
+@keyframes horse-bounce {
+    0%   { transform: translateY(0); }
+    40%  { transform: translateY(-7px); }
+    70%  { transform: translateY(2px); }
+    100% { transform: translateY(0); }
+}
+.horse.bounce { animation: horse-bounce .36s ease; }
+
+/* ============================================================
+   ALL-DONE BANNER  (only after every team finishes)
+   ============================================================ */
+.all-done-banner {
+    position: absolute;
+    inset: -8px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20,40,20,.88);
+    border-radius: calc(var(--radius) + 6px);
+    backdrop-filter: blur(6px);
+    transition: opacity .4s, transform .4s;
+}
+.all-done-banner.hidden { opacity: 0; pointer-events: none; transform: scale(.92); }
+.all-done-banner:not(.hidden) { opacity: 1; transform: scale(1); }
+
+.done-content { text-align: center; animation: pop-in .45s cubic-bezier(.34,1.56,.64,1); }
+@keyframes pop-in { from { transform: scale(.5); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+.done-trophy {
+    font-size: 3.2rem;
+    display: block;
+    margin-bottom: 6px;
+}
+.done-text {
+    font-family: var(--font-title);
+    font-size: clamp(1.1rem, 2.8vw, 1.7rem);
+    color: var(--gold);
+    text-shadow: 0 2px 12px rgba(0,0,0,.6);
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+.restart-btn {
+    background: var(--green-mid);
+    color: #fff;
+    border: 2px solid var(--green-accent);
+    padding: 10px 28px;
+    border-radius: 30px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, transform .15s;
+}
+.restart-btn:hover { background: var(--green-light); transform: scale(1.06); }
+
+/* ============================================================
+   QUIZ SECTION – 3-column grid
+   ============================================================ */
+.quiz-section {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 1100px;
+    margin: 0 auto 24px;
+    padding: 0 12px;
+}
+
+/* ============================================================
+   TEAM CARD
+   ============================================================ */
+.team-card {
+    background: linear-gradient(145deg, rgba(255,255,255,.08), rgba(0,0,0,.2));
+    border: 2px solid var(--brown-mid);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 280px;
+    backdrop-filter: blur(3px);
+    transition: border-color .25s;
+}
+.team-card:hover { border-color: var(--green-light); }
+
+/* Card header */
+.card-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 8px;
+}
+.team1-hdr { background: linear-gradient(90deg, #2e6b3e, #3a8a4e); }
+.team2-hdr { background: linear-gradient(90deg, #6b4226, #8a5d3a); }
+.team3-hdr { background: linear-gradient(90deg, #1a5276, #2e86c1); }
+
+.card-icon  { font-size: 1.3rem; }
+.card-title { font-weight: 700; font-size: .92rem; flex: 1; letter-spacing: .5px; }
+.card-score {
+    font-size: .75rem;
+    background: rgba(0,0,0,.35);
+    padding: 2px 8px;
+    border-radius: 10px;
+    color: var(--brown-sand);
+}
+
+/* Question & options wrapper */
+.question-wrap { padding: 14px 14px 6px; flex: 1; display: flex; flex-direction: column; }
+.question-text {
+    font-size: .82rem;
+    line-height: 1.45;
+    color: var(--brown-sand);
+    margin-bottom: 10px;
+    font-weight: 500;
+}
+
+/* ============================================================
+   OPTION BUTTONS
+   ============================================================ */
+.options { display: flex; flex-direction: column; gap: 6px; }
+
+.option-btn {
+    width: 100%;
+    text-align: left;
+    background: rgba(255,255,255,.07);
+    border: 1.5px solid rgba(255,255,255,.18);
+    color: #e8e0d0;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: .77rem;
+    cursor: pointer;
+    transition: background .18s, border-color .18s, transform .1s;
+    line-height: 1.35;
+}
+.option-btn:hover:not(:disabled) {
+    background: rgba(255,255,255,.14);
+    border-color: var(--green-accent);
+    transform: translateX(3px);
+}
+.option-btn.correct {
+    background: rgba(39,174,96,.3);
+    border-color: var(--correct);
+    color: #fff;
+}
+.option-btn.wrong {
+    background: rgba(231,76,60,.25);
+    border-color: var(--wrong);
+    color: #ffb3b3;
+}
+/* Disabled state – used only while showing result before reset */
+.option-btn:disabled { cursor: default; opacity: .7; }
+
+/* ============================================================
+   FEEDBACK LINE
+   ============================================================ */
+.feedback {
+    padding: 6px 14px 10px;
+    font-size: .74rem;
+    min-height: 26px;
+    font-weight: 600;
+    text-align: center;
+    transition: color .2s;
+}
+.feedback.correct-fb { color: var(--correct); }
+.feedback.wrong-fb   { color: var(--wrong); }
+.feedback.done-fb    { color: var(--gold); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.game-footer {
+    text-align: center;
+    padding: 14px 12px 20px;
+    font-size: .72rem;
+    color: rgba(255,255,255,.38);
+    letter-spacing: .5px;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 720px) {
+    .quiz-section { grid-template-columns: 1fr; }
+}
